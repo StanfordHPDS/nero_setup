@@ -4,7 +4,60 @@
 <!-- badges: start -->
 <!-- badges: end -->
 
-This repository contains instructions for setting up a new Nero instance. First, you'll create a new instance with the [`gcloud`](https://cloud.google.com/sdk/docs/install) command. Then, you'll run a script to install and set up tools that we commonly use.
+This repository contains instructions for setting up a new Nero instance. You create the instance with the [`gcloud`](https://cloud.google.com/sdk/docs/install) command, then run a script on it that installs and sets up the tools we commonly use.
+
+The quickest way is the [hpds CLI](https://github.com/StanfordHPDS/hpds-cli), which does both steps for you. The [manual steps](#setting-up-by-hand) below do the same thing with `gcloud` directly.
+
+## Setting up with hpds
+
+You need the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) and hpds. Install hpds on Mac or Linux with:
+
+```bash
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/StanfordHPDS/hpds-cli/releases/latest/download/hpds-installer.sh | sh
+```
+
+On Windows, use PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/StanfordHPDS/hpds-cli/releases/latest/download/hpds-installer.ps1 | iex"
+```
+
+Or, with Homebrew, run `brew install StanfordHPDS/tap/hpds`.
+
+Then create and set up an instance:
+
+```bash
+hpds gcp setup
+```
+
+hpds asks for the Nero project (from a list you can filter by typing), the instance name, and a nickname, and offers the defaults described below for the zone, machine type, and disk size. If gcloud is not logged in, it offers to run `gcloud auth login` for you. It shows the `gcloud compute instances create` command and asks before running it, since the instance is billed until you stop or delete it. Then it waits until the instance accepts ssh connections and runs the setup script on it, showing the script's output as it goes. The setup takes several minutes. Its full log is `~/hpds-setup.log` on the instance, and if the setup reboots the instance at the end, you can connect again a minute or two later.
+
+Every question also has a flag, so you can skip the prompts:
+
+```bash
+hpds gcp setup --project som-nero-phi-my-project --instance my-instance --name mine --yes
+```
+
+Once it's set up, use the nickname to work with the instance:
+
+```bash
+# connect, with RStudio Server (localhost:8787) and VS Code (localhost:8080) forwarded
+hpds gcp ssh mine
+
+# stop it when you are done, to save costs, and start it again later
+hpds gcp stop mine
+hpds gcp start mine
+
+# see every saved instance and whether it is running
+hpds gcp list
+
+# update the software on the instance
+hpds gcp update mine
+```
+
+To use these commands with an instance you created earlier, save it with `hpds gcp add`. Then continue with [Using the instance](#using-the-instance).
+
+## Setting up by hand
 
 **NOTE**: These instructions are in bash and thus for Mac and Linux users. If you are a Windows user, you'll either need to adapt these instructions for PowerShell or use [Windows Subsystem for Linux (WSL)](https://learn.microsoft.com/en-us/windows/wsl/install).
 
@@ -94,7 +147,7 @@ gcloud compute ssh --zone "$ZONE" "$INSTANCE_NAME" --project "$PROJECT_ID" \
 
 ### Updating an existing instance
 
-To update the software on an existing instance, SSH into your server and run:
+If you use hpds, run `hpds gcp update` with the instance's nickname. Otherwise, SSH into your server and run:
 
 ```bash
 curl -fsSL https://github.com/StanfordHPDS/gcp_setup_script/releases/download/v1.4.0/update.sh | bash
@@ -108,7 +161,7 @@ You may also want to manage R on a per-project basis with rig and the `renv` pac
 
 ## Using the instance
 
-We recommend stopping the instance when you are not using it to save costs.
+We recommend stopping the instance when you are not using it to save costs. With hpds, run `hpds gcp stop` with the instance's nickname.
 
 ### Software
 
